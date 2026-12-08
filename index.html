@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101c22" />
+    <title>Тихая обсерватория · Orca VR</title>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">◒</span> Orca <span class="brand-vr">VR</span></div>
+      <div class="sync"><span id="sync-status" role="status">Загрузка…</span><button id="refresh" type="button"><span aria-hidden="true">↻</span> Обновить</button></div>
+    </header>
+    <main>
+      <div class="page-title"><h1>Тихая обсерватория</h1><span id="totals"></span></div>
+      <details id="warnings" hidden><summary>Предупреждения</summary><ul></ul></details>
+      <div class="console">
+        <nav class="directory" aria-label="Каталог объектов">
+          <h2>Каталог</h2>
+          <input id="search" type="search" aria-label="Поиск по объектам и группам" placeholder="Найти объект или группу" autocomplete="off" />
+          <div id="groups"></div>
+        </nav>
+        <div class="workspace">
+          <section class="map" aria-labelledby="map-title">
+            <div class="map-head">
+              <h2 id="map-title">Агенты и чаты</h2>
+              <button id="view-mode" type="button" hidden>От первого лица</button>
+            </div>
+            <div id="viewport"><div id="labels"></div><p id="map-message"></p></div>
+            <div class="map-foot">
+              <span id="map-count"></span>
+              <div id="layout" role="group" aria-label="Расположение объектов" hidden>
+                <label><input type="radio" name="layout" value="front" checked>Спереди</label>
+                <label><input type="radio" name="layout" value="around">Вокруг</label>
+              </div>
+              <span id="map-hint" hidden>Нажмите на объект</span>
+            </div>
+          </section>
+          <section class="inspector" aria-labelledby="details-title">
+            <div class="inspector-head"><h2 id="details-title">Об объекте</h2><span id="target-kind"></span></div>
+            <div id="detail-body">
+              <div id="detail-copy"><h3 id="target-title" hidden></h3><div id="target-meta" hidden></div><p id="preview">Выберите объект на карте или в каталоге.</p></div>
+              <div class="action" hidden><button type="button" id="continue">Продолжай <span aria-hidden="true">↗</span></button><p role="status" id="send-status"></p></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
