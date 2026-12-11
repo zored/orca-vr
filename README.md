@@ -55,8 +55,9 @@ $vr = Join-Path ([IO.Path]::GetTempPath()) ("orca-vr-" + [guid]::NewGuid())
 git clone --branch main --single-branch https://github.com/zored/orca-vr.git $vr
 if ($LASTEXITCODE) { throw 'Could not clone orca-vr main' }
 $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
-& $npm --prefix $vr ci
-if ($LASTEXITCODE) { throw 'npm ci failed' }
+Push-Location -LiteralPath $vr -ErrorAction Stop
+try { & $npm ci; if ($LASTEXITCODE) { throw 'npm ci failed' } }
+finally { Pop-Location }
 & $npm --prefix $vr run headset
 if ($LASTEXITCODE) { throw 'Headset startup failed' }
 ```
@@ -68,4 +69,6 @@ if ($LASTEXITCODE) { throw 'Headset startup failed' }
 5. Pinch the keyboard to enter a fresh marker such as `hand check 731`. Check the selected title and draft, then pinch **Отправить** once.
 6. Confirm the marker appears as a user message in both VR history and that exact Windows Orca tab. If Orca queued the message, wait and pinch **Обновить**. Exit VR and press Ctrl+C in the terminal.
 
-**Verification to date.** On macOS, headless Chrome with IWER’s emulated Quest 3 hand joints selected a dedicated real Orca chat, scrolled both ways, composed a fresh marker and sent it. Orca’s independent transcript read showed the user message and the agent’s subsequent reply. Emulated controller selection and rejection of a runtime without the required hand feature were also exercised. Physical headset, Windows browser and Windows Orca acceptance remain open. [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime)
+**Verification boundary.** PowerShell 7.7.1 on macOS ran the block above from a registered workspace against a clean public clone. The build, all nine tests, the loopback bridge and the numbered chat fixture passed. The Mac development and preview servers responded on ports 5173 and 4173 respectively. The acceptance launcher rejected an occupied 4173 before creating a chat. In headless Chrome, IWER’s Quest 3 hand joints selected the test chat, scrolled both ways, composed a fresh marker and sent it. An independent Orca transcript read confirmed one matching user message and the agent’s reply. Earlier emulation covered controller selection and rejection of a runtime without the required hand feature.
+
+Windows execution and physical headset testing are pending. The Windows npm and Orca launchers, Chrome startup and the vendor Link, Air Link and SteamVR settings were reviewed only. The Mac check used native Mac Orca and launched Chrome through the emulator harness. [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime)
