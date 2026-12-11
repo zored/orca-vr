@@ -6,15 +6,17 @@ function reply(res: ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body))
 }
 
-async function readTarget(req: IncomingMessage): Promise<string | undefined> {
-  let body = ''
-  for await (const chunk of req) {
-    body += chunk
-    if (body.length > 512) return
+async function readTarget(req: IncomingMessage): Promise<{ id: string; text?: string } | undefined> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length
+    if (size > 8192) { req.resume(); return }
+    chunks.push(chunk)
   }
   try {
-    const input = JSON.parse(body)
-    if (typeof input?.id === 'string' && /^[A-Za-z0-9_-]{43}$/.test(input.id)) return input.id
+    const input = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (typeof input?.id === 'string' && /^[A-Za-z0-9_-]{43}$/.test(input.id)) return { id: input.id, text: input.text }
   } catch (cause) {
     if (!(cause instanceof SyntaxError)) throw cause
   }
@@ -32,16 +34,23 @@ export function bridge(orca = createOrca()) {
     }
     try {
       if (path === '/api/scene' && req.method === 'GET') return reply(res, 200, await orca.scene())
-      if (path !== '/api/continue') return reply(res, 404, { error: 'Маршрут не найден.' })
+      if (path === '/api/chats' && req.method === 'GET') return reply(res, 200, await orca.chats())
+      if (!['/api/continue', '/api/chat/history', '/api/chat/reply'].includes(path)) return reply(res, 404, { error: 'Маршрут не найден.' })
       if (req.method !== 'POST') return reply(res, 405, { error: 'Нужен POST.' })
       if (!req.headers.origin || req.headers['content-type']?.split(';')[0] !== 'application/json') {
         return reply(res, 403, { error: 'Отправка доступна только из локальной сцены.' })
       }
-      const id = await readTarget(req)
-      if (!id) return reply(res, 400, { error: 'Некорректный ID адресата.' })
+      const input = await readTarget(req)
+      if (!input) return reply(res, 400, { error: 'Некорректный ID адресата.' })
+      const { id, text } = input
+      if (path === '/api/chat/history') return reply(res, 200, await orca.history(id))
+      if (path === '/api/chat/reply' && (typeof text !== 'string' || !text.trim() || text.length > 1000 || text.includes('\0'))) {
+        return reply(res, 400, { error: 'Введите сообщение длиной до 1000 знаков.' })
+      }
       if (sending.has(id)) return reply(res, 409, { error: 'Сообщение уже отправляется.' })
       sending.add(id)
       try {
+        if (path === '/api/chat/reply') return reply(res, 200, await orca.reply(id, text!))
         await orca.send(id)
         return reply(res, 200, { accepted: true })
       } finally {

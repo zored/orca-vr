@@ -1,6 +1,8 @@
 import type { Target, Snapshot } from './types';
 import { attentionMark } from './types';
 import { SpatialScene, type Layout, type SceneNode } from './scene';
+import { enterVrChat } from './hand-chat';
+import type { ChatApi } from './hand-panel';
 import './style.css';
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -332,3 +334,32 @@ continueButton.addEventListener('click', async () => {
 });
 refreshButton.addEventListener('click', refresh);
 void refresh();
+
+const vrButton = element<HTMLButtonElement>('enter-vr');
+const vrStatus = element('vr-status');
+function vrMessage(message: string) {
+  vrStatus.hidden = false;
+  if (vrStatus.textContent !== message) vrStatus.textContent = message;
+}
+const chatPost = (payload: object): RequestInit => ({
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+});
+const chatApi: ChatApi = {
+  list: () => json('/api/chats') as ReturnType<ChatApi['list']>,
+  history: id => json('/api/chat/history', chatPost({ id })) as ReturnType<ChatApi['history']>,
+  reply: (id, text) => json('/api/chat/reply', chatPost({ id, text })) as ReturnType<ChatApi['reply']>,
+};
+const controllerButton = element<HTMLButtonElement>('enter-vr-controllers');
+async function startVr(mode: 'hands' | 'controllers') {
+  controllerButton.disabled = vrButton.disabled = true;
+  vrMessage('Запрос VR…');
+  try {
+    const session = await enterVrChat(mode, chatApi, vrMessage);
+    session.addEventListener('end', () => { controllerButton.disabled = vrButton.disabled = false; }, { once: true });
+  } catch (error) {
+    vrMessage((mode === 'hands' ? 'Не удалось открыть VR с руками: ' : 'Не удалось открыть VR с контроллерами: ') + String(error));
+    controllerButton.disabled = vrButton.disabled = false;
+  }
+}
+vrButton.addEventListener('click', () => void startVr('hands'));
+controllerButton.addEventListener('click', () => void startVr('controllers'));

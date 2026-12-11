@@ -38,7 +38,10 @@ interface Chat { id: string; title?: string; lastSaid?: string; lastAsked?: stri
 const exec = promisify(execFile)
 
 export async function runOrca(args: string[]): Promise<unknown> {
-  const executable = process.env.ORCA_CLI_COMMAND || 'orca'
+  const executable = process.env.ORCA_CLI_COMMAND || (process.platform === 'win32' ? 'orca.exe' : 'orca')
+  if (process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(executable)) {
+    throw new Error('Для Windows укажите нативный orca.exe в ORCA_CLI_COMMAND.')
+  }
   let stdout: string
   try {
     const output = await exec(executable, [...args, '--environment', 'local', '--json'], {
@@ -175,7 +178,58 @@ export function createOrca(run: Run = runOrca) {
     return { entries, warnings }
   }
 
+  async function chats() {
+    type Row = { kind: string; orcaSessionId: string | null; title: string | null; workspace: string; repo?: string }
+    const list = await run(['agent', 'list']) as { agents: Row[]; truncated: boolean }
+    const sessions = new Map<string, { id: string; title: string; workspace: string }>()
+    for (const row of list.agents) {
+      if (row.kind !== 'chat' || !row.orcaSessionId) continue
+      const session = row.orcaSessionId
+      sessions.set(session, {
+        id: id('hand-chat', session), title: row.title || 'Чат без названия',
+        workspace: [row.repo, row.workspace].filter(Boolean).join(' / '),
+      })
+    }
+    return { sessions, limited: list.truncated }
+  }
+
+  async function selectedChat(chatId: string) {
+    for (const [session, chat] of (await chats()).sessions) {
+      if (chat.id === chatId) return session
+    }
+    throw new MissingTarget('Чат больше не доступен на этом компьютере. Обновите список.')
+  }
+
   return {
+    async chats() {
+      const { sessions, limited } = await chats()
+      return { chats: [...sessions.values()], limited }
+    },
+    async history(chatId: string) {
+      const session = await selectedChat(chatId)
+      type Entry = { kind: string; role?: string; text?: string; name?: string; shortened?: boolean }
+      const result = await run(['agent', 'read', 'orca_session_id:' + session, '--limit', '100']) as {
+        kind: string; orcaSessionId: string; entries: Entry[]; limited: boolean
+      }
+      if (result.kind !== 'chat' || result.orcaSessionId !== session || !Array.isArray(result.entries)) {
+        throw new Error('Orca вернула историю другого типа или адресата.')
+      }
+      return { limited: result.limited, entries: result.entries.map(entry => ({
+        role: entry.role || entry.kind, text: (entry.text ?? entry.name ?? '') + (entry.shortened ? '…' : ''),
+      })) }
+    },
+    async reply(chatId: string, text: string) {
+      const session = await selectedChat(chatId)
+      const result = await run(['agent', 'send', '--id', 'orca_session_id:' + session, '--text=' + text]) as {
+        status: string; receipt?: { kind: string; orcaSessionId: string; requestId: string; delivery: string }
+      }
+      const receipt = result.receipt
+      if (result.status !== 'accepted' || receipt?.kind !== 'chat' || receipt.orcaSessionId !== session ||
+          !receipt.requestId || !['admitted_submitted', 'admitted_queued'].includes(receipt.delivery)) {
+        throw new Error('Нет подтверждения для выбранного чата. Проверьте историю перед повтором.')
+      }
+      return { accepted: true, queued: receipt.delivery === 'admitted_queued' }
+    },
     async scene(): Promise<Snapshot> {
       const [listing, catalog] = await Promise.allSettled([directory(), projectKeys(run)])
       if (listing.status === 'rejected') throw listing.reason

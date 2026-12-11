@@ -98,11 +98,11 @@ h1 { font: 400 clamp(30px, 3.5vw, 52px)/1.06 "Instrument Serif", Georgia, serif;
 .empty { margin: 10px 7px; color: var(--muted); font-size: 13px; }
 .workspace { min-width: 0; display: grid; gap: 14px; align-content: start; }
 .map { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; border: 1px solid #354851; color: #edf8ef; background: radial-gradient(ellipse at 50% 58%, #304b4d 0%, #172b36 44%, #101f27 84%); }
-.map-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; padding: 18px 22px 0; }
+.map-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 18px 22px 0; }
 .hub-label, #target-kind { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .12em; }
-.map-head h2 { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(19px, 2vw, 29px); font-weight: 550; letter-spacing: -.045em; }
-#view-mode { padding: 7px 12px; border: 1px solid #58726e; border-radius: 7px; background: #192c33; color: #e0ece7; font-size: 13px; }
-#view-mode:hover { background: #30464a; }
+.map-head h2 { margin-right: auto; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(19px, 2vw, 29px); font-weight: 550; letter-spacing: -.045em; }
+.map-head button { padding: 7px 12px; border: 1px solid #58726e; border-radius: 7px; background: #192c33; color: #e0ece7; font-size: 13px; }
+.map-head button:hover { background: #30464a; }
 #viewport { position: relative; isolation: isolate; overflow: hidden; width: 100%; height: clamp(285px, 49vh, 560px); }
 #viewport.walking canvas { cursor: grab; touch-action: none; }
 #viewport.walking canvas:active { cursor: grabbing; }
@@ -176,3 +176,5 @@ h1 { font: 400 clamp(30px, 3.5vw, 52px)/1.06 "Instrument Serif", Georgia, serif;
   content: attr(data-attention); width: auto; height: auto; border: 0; background: none;
   color: #ffce7c; font: 650 13px var(--mono);
 }
+
+#vr-status { margin: 8px 22px 0; color: #e0ece7; font-size: 14px; }
