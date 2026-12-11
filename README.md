@@ -1,6 +1,6 @@
 # Orca VR
 
-Orca VR is a local Three.js scene for Orca agents and bot chats. Use a mouse on desktop; no headset is required.
+Orca VR is a local Three.js scene for Orca agents and bot chats. Use a mouse on desktop or open a real Orca chat in VR with tracked hands.
 
 ## Run on desktop
 
@@ -31,7 +31,7 @@ Tests use invented recipients. Preview serves the built scene with the same loca
 
 ## VR chats on Windows
 
-Run the bridge and a WebXR-capable desktop browser on the Windows PC connected to the headset. Open the printed loopback URL there. A browser running inside a standalone headset resolves loopback to the headset itself. In a Windows Orca terminal, use the native `orca.exe` launcher. The CLI must support `agent list`, `agent read` and `agent send`.
+Run the bridge and a WebXR-capable desktop browser on the Windows PC connected to the headset. Open the printed loopback URL there. A browser running inside a standalone headset resolves loopback to the headset itself. In a Windows Orca terminal, use the native `orca.exe` launcher. The CLI must support `agent launch`, `chat rename`, `agent list`, `agent read` and `agent send`. The bridge invokes the native executable directly, including when Orca supplies its bundled `orca.cmd` wrapper.
 
 Choose **VR · руки**. Point either hand until a colored dot lands on a control, then bring your thumb and index finger together. Open your fingers between presses. The in-headset directory lists local Orca agent chats, with workspace and a short identifier to distinguish repeated titles. Pinch a row to read the latest 100 entries. **Раньше** and **Позже** scroll the loaded text. Orca flags a limited history when it omits content.
 
@@ -44,14 +44,28 @@ The keyboard supports English, Russian, numbers and punctuation. **Отправ�
 | WebXR | An immersive VR session that grants the required `hand-tracking` feature, an input source with `XRHand`, valid thumb and index tip poses, and a target ray. An unsupported session shows a launch error. Missing poses show a tracking message inside VR. [WebXR Hand Input specification](https://www.w3.org/TR/webxr-hand-input-1/) |
 | Windows OpenXR runtime and browser | The active runtime must provide articulated hands. Chromium’s OpenXR implementation checks for `XR_EXT_hand_tracking` plus a targeting extension from its supported set. A headset or controller appearing in SteamVR alone cannot establish browser hand support. [Khronos extension](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XR_EXT_hand_tracking.html) · [Chromium feature check](https://chromium.googlesource.com/chromium/src/+/main/device/vr/openxr/openxr_hand_tracker.cc) |
 | PS VR2 + SteamVR on PC | Sony documents the PC adapter, SteamVR and Sense controller pairing. Its PC setup does not document a controller-free WebXR hand-joint path. Treat bare hands on the stock setup as unconfirmed. **VR · контроллеры** explicitly starts a separate tracked-pointer session with trigger selection. [Sony PC setup](https://www.playstation.com/en-us/support/hardware/pc-ps-vr2-set-up/) |
-| Quest over PC Link | Meta lists Quest 2, Pro and 3 as supported PC devices for its native OpenXR hands sample. Enable hand tracking on the headset, connect Link, set Meta Horizon Link as the active OpenXR runtime under **Settings → General**, and enable **Developer Runtime Features** under **Settings → Developer**. Browser support on a particular PC still needs the hand-mode check below. [Meta PC sample](https://github.com/meta-quest/Meta-OpenXR-SDK/tree/main/Samples/XrSamples/XrHandsAndControllers) · [Link setup](https://developers.meta.com/horizon/documentation/unity/unity-link/) |
+| Quest over PC Link | Meta lists Quest 2, Pro and 3 as supported PC devices for its native OpenXR hands sample. Enable hand tracking on the headset. For wired Link, connect a Link-compatible USB cable and launch Link. For Air Link, put the PC and headset on the same network, enable Air Link in the headset’s Link settings, pair the PC, confirm the pairing code, then launch Link. In the PC app select **Settings → General → OpenXR Runtime → Set Meta Horizon Link as active** and enable **Settings → Developer → Developer Runtime Features**. USB and Wi-Fi carry the PC session. Confirm bare-hand poses in desktop Chrome with the check below. [Meta PC sample](https://github.com/meta-quest/Meta-OpenXR-SDK/tree/main/Samples/XrSamples/XrHandsAndControllers) · [PC runtime settings](https://developers.meta.com/horizon/documentation/unity/unity-link/) · [Link and Air Link setup](https://www.meta.com/help/quest/509273027107091/) |
 
 ### Headset acceptance
 
-1. On Windows update this checkout to the current `main`, start Orca, and create a **new Codex chat** in the workspace. Name it **🧪 VR Hand Check**. Send it this fixture: “Print the numbers 1 through 15 on separate lines. Use no tools.” Wait for the numbers to appear.
-2. In the checkout’s Windows Orca terminal, run `npm ci` and `npm run dev`. Connect the headset, start its PC runtime and open the printed loopback URL in desktop Chrome. Record the headset, active runtime and browser version.
-3. Choose **VR · руки**, grant the VR permission and put the controllers aside. Raise an open hand and aim at the panel. Expect **Руки: 1** or **Руки: 2** and a moving dot. If session entry fails, record the browser error. If the session opens without poses, record the in-headset status. Either result leaves hand acceptance open.
-4. Pinch the dedicated test chat. Confirm the numbered history, pinch **↑ Раньше**, then **↓ Позже**, and check that different numbers appear. Pinch the keyboard to compose a fresh marker such as `hand check 731`. Verify the selected chat title and draft, then pinch **Отправить** once.
-5. Confirm that the same marker appears as a user message in the headset history and in that exact Windows Orca chat tab. For a queued send, wait for admission to the transcript and pinch **Обновить**. Record hand mode as passed only after both views show the marker. To check Sense controllers separately, exit VR and choose **VR · контроллеры**.
+Start Windows Orca and open PowerShell at the **root of an existing local Orca workspace** where Codex chats can run. Install Git, Node.js 22.18+ with npm, and desktop Google Chrome. The block clones public `main` into a fresh temporary folder, builds the app, starts its loopback bridge on port 4173, creates a dedicated chat in the original workspace, verifies its 15 numbered lines through the bridge and opens Chrome on Windows. Each run creates a new test chat. If the port is occupied, startup stops before chat creation.
+
+```powershell
+$vr = Join-Path ([IO.Path]::GetTempPath()) ("orca-vr-" + [guid]::NewGuid())
+git clone --branch main --single-branch https://github.com/zored/orca-vr.git $vr
+if ($LASTEXITCODE) { throw 'Could not clone orca-vr main' }
+$npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
+& $npm --prefix $vr ci
+if ($LASTEXITCODE) { throw 'npm ci failed' }
+& $npm --prefix $vr run headset
+if ($LASTEXITCODE) { throw 'Headset startup failed' }
+```
+
+1. Connect the headset and activate its PC OpenXR runtime using the table above. For PS VR2, start the PlayStation VR2 app and SteamVR. Record the headset, active runtime and desktop Chrome version.
+2. Run the block and leave its terminal open. Look for **Ready** and the unique **🧪 VR Hand Check** name. Desktop Chrome should show the scene at `http://127.0.0.1:4173/`.
+3. Choose **VR · руки**, grant VR permission, put the controllers aside and raise an open hand. Expect **Руки: 1** or **Руки: 2** and a dot that follows your aim. Record the exact launch error or missing-pose message if this fails. **VR · контроллеры** tests controllers separately.
+4. Pinch the chat whose full name matches the terminal. Open your fingers, then pinch **↑ Раньше** and **↓ Позже**. Check that the visible line numbers change in both directions.
+5. Pinch the keyboard to enter a fresh marker such as `hand check 731`. Check the selected title and draft, then pinch **Отправить** once.
+6. Confirm the marker appears as a user message in both VR history and that exact Windows Orca tab. If Orca queued the message, wait and pinch **Обновить**. Exit VR and press Ctrl+C in the terminal.
 
 **Verification to date.** On macOS, headless Chrome with IWER’s emulated Quest 3 hand joints selected a dedicated real Orca chat, scrolled both ways, composed a fresh marker and sent it. Orca’s independent transcript read showed the user message and the agent’s subsequent reply. Emulated controller selection and rejection of a runtime without the required hand feature were also exercised. Physical headset, Windows browser and Windows Orca acceptance remain open. [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime)

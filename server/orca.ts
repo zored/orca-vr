@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
+import { basename, dirname, join } from 'node:path'
 import type { Snapshot, Target } from '../src/types.ts'
 
 type Run = (args: string[]) => Promise<unknown>
@@ -38,9 +39,10 @@ interface Chat { id: string; title?: string; lastSaid?: string; lastAsked?: stri
 const exec = promisify(execFile)
 
 export async function runOrca(args: string[]): Promise<unknown> {
-  const executable = process.env.ORCA_CLI_COMMAND || (process.platform === 'win32' ? 'orca.exe' : 'orca')
+  let executable = process.env.ORCA_CLI_COMMAND || (process.platform === 'win32' ? 'orca.exe' : 'orca')
   if (process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(executable)) {
-    throw new Error('Для Windows укажите нативный orca.exe в ORCA_CLI_COMMAND.')
+    if (basename(executable).toLowerCase() !== 'orca.cmd') throw new Error('Для Windows укажите нативный orca.exe в ORCA_CLI_COMMAND.')
+    executable = join(dirname(executable), 'orca.exe')
   }
   let stdout: string
   try {
