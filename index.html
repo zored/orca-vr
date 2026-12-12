@@ -24,9 +24,13 @@
           <section class="map" aria-labelledby="map-title">
             <div class="map-head">
               <h2 id="map-title">Агенты и чаты</h2>
-              <button id="enter-vr" type="button">VR · руки</button>
-              <button id="enter-vr-controllers" type="button">VR · контроллеры</button>
+              <button id="enter-vr-controllers" type="button">VR · PS VR2 Sense</button>
+              <button id="enter-vr" type="button">VR · без контроллеров</button>
               <button id="view-mode" type="button" hidden>От первого лица</button>
+            </div>
+            <div class="map-head">
+              <label>Диктовка по взгляду <select id="voice-language"><option value="ru">Русский · локально</option><option value="en">English · local</option><option value="">Выкл.</option></select></label>
+              <button id="voice-prepare" type="button">Проверить микрофон и модель</button>
             </div>
             <p id="vr-status" role="status" hidden></p>
             <div id="viewport"><div id="labels"></div><p id="map-message"></p></div>

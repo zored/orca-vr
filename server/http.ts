@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createOrca, MissingTarget } from './orca.ts'
 
+import { speechModel } from './speech-model.ts'
+
 function reply(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify(body))
@@ -33,6 +35,13 @@ export function bridge(orca = createOrca()) {
       return reply(res, 403, { error: 'Только локальный запрос.' })
     }
     try {
+      const model = /^\/api\/speech-model\/(ru-0\.4|en-us-0\.15)\.tar\.gz$/.exec(path)
+      if (model && req.method === 'GET') {
+        const data = await speechModel(model[1])
+        res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Length': data.length, 'Cache-Control': 'private, max-age=31536000, immutable' })
+        res.end(data)
+        return
+      }
       if (path === '/api/scene' && req.method === 'GET') return reply(res, 200, await orca.scene())
       if (path === '/api/chats' && req.method === 'GET') return reply(res, 200, await orca.chats())
       if (!['/api/continue', '/api/chat/history', '/api/chat/reply'].includes(path)) return reply(res, 404, { error: 'Маршрут не найден.' })

@@ -1,6 +1,7 @@
 import type { Target, Snapshot } from './types';
 import { attentionMark } from './types';
 import { SpatialScene, type Layout, type SceneNode } from './scene';
+import { prepareVoice, type Language } from './dictation';
 import { enterVrChat } from './hand-chat';
 import type { ChatApi } from './hand-panel';
 import './style.css';
@@ -350,11 +351,23 @@ const chatApi: ChatApi = {
   reply: (id, text) => json('/api/chat/reply', chatPost({ id, text })) as ReturnType<ChatApi['reply']>,
 };
 const controllerButton = element<HTMLButtonElement>('enter-vr-controllers');
+const voiceLanguage = element<HTMLSelectElement>('voice-language');
+const voicePrepare = element<HTMLButtonElement>('voice-prepare');
+function language() { return voiceLanguage.value as Language | ''; }
+voicePrepare.addEventListener('click', async () => {
+  const selected = language();
+  if (!selected) { vrMessage('Диктовка выключена'); return; }
+  voicePrepare.disabled = true;
+  vrMessage('Проверка микрофона и локальной модели Vosk…');
+  try { await prepareVoice(selected); vrMessage('Микрофон и модель готовы · ' + selected); }
+  catch (error) { vrMessage('Диктовка недоступна: ' + String(error)); }
+  finally { voicePrepare.disabled = false; }
+});
 async function startVr(mode: 'hands' | 'controllers') {
   controllerButton.disabled = vrButton.disabled = true;
   vrMessage('Запрос VR…');
   try {
-    const session = await enterVrChat(mode, chatApi, vrMessage);
+    const session = await enterVrChat(mode, chatApi, vrMessage, language() || undefined);
     session.addEventListener('end', () => { controllerButton.disabled = vrButton.disabled = false; }, { once: true });
   } catch (error) {
     vrMessage((mode === 'hands' ? 'Не удалось открыть VR с руками: ' : 'Не удалось открыть VR с контроллерами: ') + String(error));

@@ -1,6 +1,6 @@
 # Orca VR
 
-Orca VR is a local Three.js scene for Orca agents and bot chats. Use a mouse on desktop or open a real Orca chat in VR with tracked hands.
+Orca VR is a local Three.js scene for Orca agents and bot chats. Use a mouse on desktop or work in a real Orca chat with PS VR2 Sense controllers on Windows.
 
 ## Run on desktop
 
@@ -33,18 +33,26 @@ Tests use invented recipients. Preview serves the built scene with the same loca
 
 Run the bridge and a WebXR-capable desktop browser on the Windows PC connected to the headset. Open the printed loopback URL there. A browser running inside a standalone headset resolves loopback to the headset itself. In a Windows Orca terminal, use the native `orca.exe` launcher. The CLI must support `agent launch`, `chat rename`, `agent list`, `agent read` and `agent send`. The bridge invokes the native executable directly, including when Orca supplies its bundled `orca.cmd` wrapper.
 
-Choose **VR · руки**. Point either hand until a colored dot lands on a control, then bring your thumb and index finger together. Open your fingers between presses. The in-headset directory lists local Orca agent chats, with workspace and a short identifier to distinguish repeated titles. Pinch a row to read the latest 100 entries. **Раньше** and **Позже** scroll the loaded text. Orca flags a limited history when it omits content.
+### PS VR2 Sense hands
 
-The keyboard supports English, Russian, numbers and punctuation. **Отправить** submits the draft to that chat as a user message. A busy chat can queue it. **Обновить** rereads the chat after a queued message or agent reply arrives. If the send outcome is uncertain, check the transcript before retrying.
+Use the PS VR2 PC adapter, the PlayStation VR2 app, paired Sense controllers and SteamVR as the active OpenXR runtime. Open the loopback page in **desktop Chrome** and choose **VR · PS VR2 Sense**. A left and right hand appear at the reported controller grips. The panel sits within arm’s reach. [Sony PC setup](https://www.playstation.com/en-us/support/hardware/pc-ps-vr2-set-up/)
 
-### Hand-tracking support
-
-| Layer | What the hand mode requires |
+| Movement | What it does |
 | --- | --- |
-| WebXR | An immersive VR session that grants the required `hand-tracking` feature, an input source with `XRHand`, valid thumb and index tip poses, and a target ray. An unsupported session shows a launch error. Missing poses show a tracking message inside VR. [WebXR Hand Input specification](https://www.w3.org/TR/webxr-hand-input-1/) |
-| Windows OpenXR runtime and browser | The active runtime must provide articulated hands. Chromium’s OpenXR implementation checks for `XR_EXT_hand_tracking` plus a targeting extension from its supported set. A headset or controller appearing in SteamVR alone cannot establish browser hand support. [Khronos extension](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XR_EXT_hand_tracking.html) · [Chromium feature check](https://chromium.googlesource.com/chromium/src/+/main/device/vr/openxr/openxr_hand_tracker.cc) |
-| PS VR2 + SteamVR on PC | Sony documents the PC adapter, SteamVR and Sense controller pairing. Its PC setup does not document a controller-free WebXR hand-joint path. Treat bare hands on the stock setup as unconfirmed. **VR · контроллеры** explicitly starts a separate tracked-pointer session with trigger selection. [Sony PC setup](https://www.playstation.com/en-us/support/hardware/pc-ps-vr2-set-up/) |
-| Quest over PC Link | Meta lists Quest 2, Pro and 3 as supported PC devices for its native OpenXR hands sample. Enable hand tracking on the headset. For wired Link, connect a Link-compatible USB cable and launch Link. For Air Link, put the PC and headset on the same network, enable Air Link in the headset’s Link settings, pair the PC, confirm the pairing code, then launch Link. In the PC app select **Settings → General → OpenXR Runtime → Set Meta Horizon Link as active** and enable **Settings → Developer → Developer Runtime Features**. USB and Wi-Fi carry the PC session. Confirm bare-hand poses in desktop Chrome with the check below. [Meta PC sample](https://github.com/meta-quest/Meta-OpenXR-SDK/tree/main/Samples/XrSamples/XrHandsAndControllers) · [PC runtime settings](https://developers.meta.com/horizon/documentation/unity/unity-link/) · [Link and Air Link setup](https://www.meta.com/help/quest/509273027107091/) |
+| Extend the index finger and push a control | The fingertips and palm meet the panel. It gives up to 14 mm under contact. Crossing it with the index fingertip presses once. Withdraw before pressing again. |
+| Aim, squeeze the trigger, then release | The fingers form a pinch. Releasing on the same control selects the chat, types a key or presses a button. Grip and release also select. |
+| Grab the history and drag vertically | Hold the grip or trigger over the text. Moving down reveals earlier lines and moving up reveals later lines. The arrow buttons also scroll. |
+| Touch the trigger, grip or thumb control | The model uses the reported touch and analog values. Index follows trigger, three fingers share grip, and thumb reacts to touchpad/thumbstick contact and pinching. The desktop status shows profile, trigger/grip percentages and touch bits for standard buttons 0–3. |
+
+These are approximate finger poses. Sony lists finger-touch detection among the features supported on PC. Chrome receives the inputs SteamVR exposes. A touch bit can also follow a button press, so test light contact without pressing to check which capacitive inputs are available on your rig. WebXR’s standard mapping identifies trigger, squeeze, touchpad and thumbstick. Independent angles for every finger are unavailable through that mapping. With an unmapped gamepad the app uses the WebXR select/squeeze events it receives and reports that mode. Other headsets with WebXR hand joints can still use **VR · без контроллеров**. [Sony PC feature list](https://blog.playstation.com/2024/06/03/playstation-vr2-players-can-access-games-on-pc-with-adapter-starting-on-august-7/) · [WebXR Gamepads](https://www.w3.org/TR/webxr-gamepads-module-1/) · [WebXR Hand Input](https://www.w3.org/TR/webxr-hand-input-1/)
+
+### Gaze dictation and privacy
+
+Sony lists eye tracking as unavailable on PC. The gold ring uses **head gaze** from the WebXR viewer pose. Keep it on a named directory row or the open chat’s title for 1.2 seconds. The chat opens and **● СЛУШАЮ** shows the locked recipient and live recognition. Looking elsewhere keeps the same recipient. Opening another chat, cancelling, leaving VR or losing session visibility stops capture. [Sony PC feature list](https://blog.playstation.com/2024/06/03/playstation-vr2-players-can-access-games-on-pc-with-adapter-starting-on-august-7/)
+
+**Vosk recognizes Russian or English on the PC in a browser worker.** First preparation downloads the selected language model (about 39 MiB) through the loopback bridge and checks its SHA-256. The browser caches the model for that origin. Clearing browser storage can require another download. Microphone audio goes to the local recognizer. The speech pipeline stores no recordings and uses no cloud STT. Sending the reviewed text goes through the usual Orca chat and its configured agent provider. [Vosk browser engine and model source](https://github.com/ccoreilly/vosk-browser)
+
+Choose the language and press **Проверить микрофон и модель** before entering VR. Grant microphone access to the loopback page. **В черновик** keeps the words shown on the panel and stops the microphone. A 30-second session also ends in a draft. Review or edit the draft, then deliberately poke or trigger **Отправить**. Speech, silence and gaze alone cannot send a message. **Отмена** discards the current dictation. Select **Выкл.** for keyboard-only use. A microphone or model error appears on the desktop during preparation and in VR if a capture fails.
 
 ### Headset acceptance
 
@@ -62,13 +70,11 @@ finally { Pop-Location }
 if ($LASTEXITCODE) { throw 'Headset startup failed' }
 ```
 
-1. Connect the headset and activate its PC OpenXR runtime using the table above. For PS VR2, start the PlayStation VR2 app and SteamVR. Record the headset, active runtime and desktop Chrome version.
-2. Run the block and leave its terminal open. Look for **Ready** and the unique **🧪 VR Hand Check** name. Desktop Chrome should show the scene at `http://127.0.0.1:4173/`.
-3. Choose **VR · руки**, grant VR permission, put the controllers aside and raise an open hand. Expect **Руки: 1** or **Руки: 2** and a dot that follows your aim. Record the exact launch error or missing-pose message if this fails. **VR · контроллеры** tests controllers separately.
-4. Pinch the chat whose full name matches the terminal. Open your fingers, then pinch **↑ Раньше** and **↓ Позже**. Check that the visible line numbers change in both directions.
-5. Pinch the keyboard to enter a fresh marker such as `hand check 731`. Check the selected title and draft, then pinch **Отправить** once.
-6. Confirm the marker appears as a user message in both VR history and that exact Windows Orca tab. If Orca queued the message, wait and pinch **Обновить**. Exit VR and press Ctrl+C in the terminal.
+1. Connect the PS VR2 through its PC adapter. Pair both Sense controllers, start SteamVR and select SteamVR as the active OpenXR runtime. Record the Chrome and SteamVR versions.
+2. Run the PowerShell block above. Leave the terminal open and note the unique **🧪 VR Hand Check** name printed with **Ready**. In Chrome at `http://127.0.0.1:4173/`, choose the language and check the microphone and model.
+3. Enter **VR · PS VR2 Sense**. Move each controller, rest a finger on the trigger, then pull the trigger and squeeze the grip. Compare the rendered finger poses and desktop input readout. Check that an extended fingertip depresses the panel and a poke activates once.
+4. Aim at the dedicated chat with a controller and trigger-release or poke its row. Grab the numbered history, drag down and up, and verify that the visible numbers change. Poke a keyboard key and backspace to check typing.
+5. Hold the gold head-gaze ring on the open chat title for 1.2 seconds. Verify **● СЛУШАЮ** names the correct chat. Dictate a unique short phrase, wait for the words to appear, then activate **В черновик** and check the draft. The Orca tab should still contain only the fixture and its response.
+6. Poke or trigger-release **Отправить** once. Confirm the same user message appears once in the headset history and the named Windows Orca tab. If queued, wait and press **Обновить**. Exit VR and stop the bridge with Ctrl+C.
 
-**Verification boundary.** PowerShell 7.7.1 on macOS ran the block above from a registered workspace against a clean public clone. The build, all nine tests, the loopback bridge and the numbered chat fixture passed. The Mac development and preview servers responded on ports 5173 and 4173 respectively. The acceptance launcher rejected an occupied 4173 before creating a chat. In headless Chrome, IWER’s Quest 3 hand joints selected the test chat, scrolled both ways, composed a fresh marker and sent it. An independent Orca transcript read confirmed one matching user message and the agent’s reply. Earlier emulation covered controller selection and rejection of a runtime without the required hand feature.
-
-Windows execution and physical headset testing are pending. The Windows npm and Orca launchers, Chrome startup and the vendor Link, Air Link and SteamVR settings were reviewed only. The Mac check used native Mac Orca and launched Chrome through the emulator harness. [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime)
+**Verification boundary.** On macOS, Chrome with IWER emulated tracked controllers and a head pose. The local Russian and English Vosk models recognized synthetic audio fed through a microphone-like media stream. The test opened the dedicated real Orca chat by head dwell, scrolled with a grip drag, typed with an index poke and sent only on explicit confirmation. Independent transcript reads confirmed the English and Russian messages. The Russian model loaded again with model downloads blocked. Denied microphone permission and an unavailable model produced visible errors. The Windows PowerShell setup was previously exercised with PowerShell on Mac. Native Windows, PS VR2/Sense sensor exposure, physical contact alignment, headset microphone quality and wearing comfort still require the hardware check. [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime)
